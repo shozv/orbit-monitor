@@ -472,3 +472,26 @@ footer {
     animation: none;
   }
 }
+
+.legend {
+  flex-wrap: wrap;
+}
+.identity > div,
+.identity code,
+.identity h2,
+.row,
+.event,
+.legend span,
+h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.identity > .icon {
+  flex-shrink: 0;
+}
+.identity > span {
+  flex-shrink: 0;
+}
+.pair > section:only-child {
+  grid-column: 1/-1;
+}

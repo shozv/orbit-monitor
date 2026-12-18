@@ -7,6 +7,7 @@ import storage as m
 class Checks(unittest.TestCase):
     def test_transition(self):
         c = sqlite3.connect(":memory:")
+        self.addCleanup(c.close)
         m.init(c)
         d = dict(cpu=90, ram=50, disk=96, services={"ssh": "active"})
         self.assertEqual(len(m.record(c, 30, "test", d)), 1)
@@ -19,6 +20,7 @@ class Checks(unittest.TestCase):
 
     def test_missing_sample_interrupts_high_cpu(self):
         c = sqlite3.connect(":memory:")
+        self.addCleanup(c.close)
         m.init(c)
         for t in range(0, 331, 30):
             d = {} if t == 120 else dict(cpu=99, ram=20, disk=20, services={})

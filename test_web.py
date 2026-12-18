@@ -50,7 +50,8 @@ class WebTest(unittest.TestCase):
                     get("/api?h=0", 400)
                     get("/../monitor.py", 404)
                     self.assertEqual(
-                        set(json.loads(get("/api", 200))["nodes"]), {"Hub", "Peer"}
+                        set(json.loads(get("/api", 200))["nodes"]),
+                        {"Hub", "Peer", "Worker", "Storage"},
                     )
                     self.assertIn(b"Peer", get("/export.csv", 200))
                     monitor.HUB = False

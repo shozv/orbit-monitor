@@ -20,7 +20,7 @@ def populate(db):
         init(c)
         for i in range(121):
             t = now - (120 - i) * 30
-            for j, node in enumerate(("Hub", "Peer")):
+            for j, node in enumerate(("Hub", "Peer", "Worker", "Storage")):
                 n = i + j * 31
                 cpu = round(
                     17
@@ -43,11 +43,11 @@ def populate(db):
                     },
                     ram=ram,
                     cpu=cpu,
-                    disk=54 - j * 21,
+                    disk=54 - j * 9,
                     mem=4 * 2**30,
                     available=int((1 - ram / 100) * 4 * 2**30),
                     total=60 * 2**30,
-                    free=int((46 + j * 21) * 60 * 2**30 / 100),
+                    free=int((46 + j * 9) * 60 * 2**30 / 100),
                     swap=0,
                     swapTotal=2**30,
                     rx=int(cpu * 4300),

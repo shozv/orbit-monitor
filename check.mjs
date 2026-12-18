@@ -26,6 +26,8 @@ try {
     p.on("pageerror", (e) => console.log(e.message));
     await p.goto("http://127.0.0.1:8791/");
     await p.waitForSelector("canvas");
+    await p.getByText("4 dari 4 server terhubung").waitFor();
+    assert.equal(await p.locator(".identity").count(), 4);
     await p.screenshot({ path: width + ".png", fullPage: true });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
     await p.getByText("Detail", { exact: true }).last().click();
@@ -34,7 +36,7 @@ try {
     await p.getByText("24 jam", { exact: true }).click();
     await p.locator("select").selectOption("1");
     await p.getByRole("button", { name: "Layanan" }).click();
-    await p.getByText("worker").waitFor();
+    await p.locator(".row").filter({ hasText: "worker" }).first().waitFor();
     await p.getByRole("button", { name: /Insiden/ }).click();
     await p.getByText("Riwayat insiden").waitFor();
     const resp = await p.request.get("http://127.0.0.1:8791/export.csv?h=24");

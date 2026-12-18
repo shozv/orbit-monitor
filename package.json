@@ -1,7 +1,7 @@
 {
   "name": "orbit-monitor",
   "version": "0.1.0",
-  "description": "A two-node VPS dashboard for private Tailscale networks",
+  "description": "A self-hosted VPS dashboard for private Tailscale networks",
   "scripts": {
     "test": "python -m unittest",
     "build": "tsc --noEmit --target ES2022 --jsx react-jsx --module ESNext --moduleResolution bundler --skipLibCheck main.tsx vite-env.d.ts && vite build"

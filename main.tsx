@@ -22,8 +22,25 @@ import { TooltipComponent, GridComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import "./style.css";
 ec.use([LineChart, TooltipComponent, GridComponent, CanvasRenderer]);
-const servers = ["Hub", "Peer"],
-  colors = ["#56e1b2", "#a7a2ff"],
+const colors = [
+    "#56e1b2",
+    "#a7a2ff",
+    "#ffb467",
+    "#66cfff",
+    "#f390c8",
+    "#dbdb79",
+    "#ec8585",
+    "#85cf95",
+    "#d2b8fa",
+    "#80c0dd",
+    "#f0cc95",
+    "#b3dd92",
+    "#ff88a1",
+    "#c9ccd2",
+    "#bbddfa",
+    "#d89673",
+    "#80d1c6",
+  ],
   ranges = ["1 jam", "24 jam", "7 hari", "30 hari", "90 hari"],
   hours = [1, 24, 168, 720, 2160];
 const metrics = ["CPU", "RAM", "Disk", "Unduh", "Unggah", "Latensi"];
@@ -54,7 +71,7 @@ const names: any = {
   tailscaled: "Tailscale",
   "php8.3-fpm": "PHP-FPM",
 };
-function Plot({ rows, m, h }: any) {
+function Plot({ rows, m, h, servers }: any) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const chart = ec.init(ref.current!, undefined, { renderer: "canvas" });
@@ -98,7 +115,7 @@ function Plot({ rows, m, h }: any) {
         axisLabel: { color: "#9daab1", formatter: units },
         splitLine: { lineStyle: { color: "#2b3239", type: "dashed" } },
       },
-      series: servers.map((name, i) => ({
+      series: servers.map((name: string, i: number) => ({
         name,
         type: "line",
         showSymbol: rows.length < 36,
@@ -123,7 +140,7 @@ function Plot({ rows, m, h }: any) {
       obs.disconnect();
       chart.dispose();
     };
-  }, [rows, m, h]);
+  }, [rows, m, h, servers.join(",")]);
   return (
     <div
       ref={ref}
@@ -180,6 +197,7 @@ function App() {
   }, []);
   const stale = error || !d || d.now - d.ts > 80;
   const ok = (s: string) => !stale && !!d.nodes[s]?.host;
+  const servers = Object.keys(d?.nodes ?? {});
   const count = servers.filter(ok).length;
   const serviceList = (i: number) => {
     const n = servers[i],
@@ -410,7 +428,7 @@ function App() {
                     </small>
                   </div>
                   {d.history.length > 0 && (
-                    <Plot rows={d.history} m={metric} h={h} />
+                    <Plot servers={servers} rows={d.history} m={metric} h={h} />
                   )}
                 </section>
               </>
@@ -419,7 +437,9 @@ function App() {
               <>
                 <div className="bar">
                   <h2>{page ? "Pemeriksaan per server" : "Layanan"}</h2>
-                  <small>{count} dari 2 server terhubung</small>
+                  <small>
+                    {count} dari {servers.length} server terhubung
+                  </small>
                 </div>
                 <div className="pair">
                   {servers.map((_, i) => serviceList(i))}
@@ -436,7 +456,7 @@ function App() {
                 )}
               </section>
             )}
-            {focus >= 0 && d.nodes[servers[focus]].host && (
+            {focus >= 0 && d.nodes[servers[focus]]?.host && (
               <div className="veil" onClick={() => detail(-1)}>
                 <section
                   role="dialog"
