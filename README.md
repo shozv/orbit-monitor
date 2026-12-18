@@ -3,7 +3,7 @@
 [![CI](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-56e1b2)](LICENSE)
 
-[Quick start](#run-the-local-demo) ? [Deployment](#deploy-on-a-private-tailnet) ? [Contributing](CONTRIBUTING.md) ? [Security](SECURITY.md)
+[Quick start](#run-the-local-demo) ? [Deployment](#deploy-on-a-private-tailnet) ? [Roadmap](ROADMAP.md) ? [Changelog](CHANGELOG.md) ? [Contributing](CONTRIBUTING.md) ? [Security](SECURITY.md)
 
 Orbit Monitor is a self-hosted VPS monitoring dashboard. Track CPU, memory, disk space and network traffic, review performance trends and get alerts when services go down.
 
@@ -23,7 +23,7 @@ npm run build
 python demo.py
 ```
 
-Open [the local dashboard](http://127.0.0.1:8791/). The demo generates a rolling hour of sample data in a temporary SQLite database. Stop it with Ctrl+C.
+Open [the local dashboard](http://127.0.0.1:8791/). The four-server demo generates a rolling hour of sample data in a temporary SQLite database. Stop it with Ctrl+C.
 
 ## What it measures
 
@@ -35,40 +35,69 @@ Open [the local dashboard](http://127.0.0.1:8791/). The demo generates a rolling
 
 ## Deploy on a private tailnet
 
-The current version monitors two Linux servers over Tailscale. The **hub** stores both servers' metrics and serves the dashboard. The **peer** reports its own measurements and checks whether the hub is still collecting data.
+A **hub** stores history and serves the dashboard. It polls 1?16 **peers** concurrently. Each peer checks the hub heartbeat. Install one instance per Linux machine with synchronized clocks and a working tailscale0 interface. Allow TCP 8791 between the hub and each peer in both directions, and from reader devices to the hub.
 
-Use two Linux systems with systemd, Python 3.12+, synchronized clocks and a working tailscale0 interface. Build the UI once on a development machine. Copy monitor.py, metrics.py and storage.py into /opt/orbit-monitor on both hosts. Copy the built dist directory to /opt/orbit-monitor/dist on the hub only. Keep the application files readable by the service user.
+### Configure the hub
 
-On each server, from a copy of the repository, install the service definition and create the configuration once.
+Use [settings.example](deploy/settings.example) for the hub and [peer.example](deploy/peer.example) on each peer. Replace every example address. Generate a password in a private terminal using Python 3.12+.
+
+```sh
+python3 monitor.py --generate-password
+```
+
+Save the generated password in a password manager. Copy only the DASHBOARD_SHA256 line into the hub settings. **Existing hubs need this setting before upgrading.** Generate a new password and restart to rotate it. Do not use a human-chosen password with this digest format.
+
+| Setting | Value |
+| --- | --- |
+| ROLE | hub or peer |
+| HUB_IP | Tailscale IPv4 of the hub, the same on all hosts |
+| PEERS | Hub only. Comma-separated names and addresses, e.g. Web=100.64.0.2,Worker=100.64.0.4. Use a letter followed by up to 23 letters, digits, hyphens or underscores. Keep names stable for history. |
+| PEER_IP | Each peer's own Tailscale IPv4. Also supported on the hub instead of PEERS for one node named Peer. |
+| READERS | Hub only. Comma-separated Tailscale IPv4 addresses of approved viewer devices, distinct from the servers |
+| DASHBOARD_SHA256 | Required on the hub. The generated password digest |
+| UNITS | Native deployment only. System service names such as ssh,tailscaled,nginx. Leave empty for containers. |
+| BOT_TOKEN and CHAT_ID | Optional Telegram settings. Leave unset to keep reports local |
+
+### Docker Compose on Linux
+
+Use Linux Docker Engine with host networking and the Compose plugin. Run these commands from the checkout on each host. Choose the appropriate settings example before the first start.
+
+```sh
+# On a peer, use deploy/peer.example instead
+install -m 600 deploy/settings.example settings
+# Edit settings before continuing
+docker compose up -d --build
+docker compose logs --tail 30
+```
+
+The named volume stores SQLite data. Use `docker compose down` to stop without removing it. Containers report Linux procfs and host network counters. Disk space refers to the container filesystem and the hostname is the container's. Use systemd for native host disk and service checks. The container does not mount the host root or Docker socket.
+
+For an independent demo on Linux, run `docker compose -f compose.demo.yaml up --build` and open http://127.0.0.1:8791/. No settings file is required for the demo.
+
+### Native systemd
+
+Install Python 3.12+ and build the dashboard with `npm ci` and `npm run build` on a development machine. Copy monitor.py, metrics.py and storage.py into /opt/orbit-monitor on each server. Copy the compiled dist directory into /opt/orbit-monitor/dist on the hub. Make these files readable by the service. From a checkout, install the unit and configure each host once.
 
 ```sh
 sudo install -d /etc/orbit-monitor
 sudo install -m 0644 deploy/orbit.service /etc/systemd/system/orbit.service
+# On a peer, use deploy/peer.example instead
 sudo install -m 0600 deploy/settings.example /etc/orbit-monitor/settings
 sudoedit /etc/orbit-monitor/settings
-```
-
-| Setting | Value |
-| --- | --- |
-| ROLE | hub on one host, peer on the other |
-| HUB_IP and PEER_IP | Actual Tailscale IPv4 addresses, identical on both hosts |
-| READERS | Comma-separated Tailscale IPv4 addresses of trusted viewer devices, required on the hub |
-| UNITS | Comma-separated system service names, such as ssh,tailscaled,nginx |
-| BOT_TOKEN and CHAT_ID | Optional Telegram settings. Leave unset to keep reports local |
-
-Replace **all** example addresses. Allow TCP 8791 between the two nodes and from approved readers to the hub in your tailnet policy. Start each service and check the journal.
-
-```sh
 sudo systemctl daemon-reload
 sudo systemctl enable --now orbit
 sudo journalctl -u orbit -n 30
 ```
 
-From an approved reader, open `http://<HUB_IP>:8791/` using the numeric address. After editing settings, restart the service with `sudo systemctl restart orbit`. To stop monitoring, run `sudo systemctl disable --now orbit` on each node. The database stays in the systemd state directory.
+Use `sudo systemctl restart orbit` after settings changes. Stop with `sudo systemctl disable --now orbit`. SQLite data stays in the systemd state directory.
+
+### Open the dashboard
+
+From an approved reader, open `http://<HUB_IP>:8791/` using the numeric address. Enter **orbit** and the generated password in the browser prompt. Browsers may cache these credentials. Use a private window on a shared computer and close it afterward.
 
 ## Privacy and limits
 
-Orbit relies on Tailscale and device allowlists. It has no application login. Keep the listener private and do not put an unauthenticated public proxy in front of it. Approved readers can view hostnames, service names and historical metrics. Keep real settings, databases, logs and screenshots out of Git.
+The dashboard uses HTTP Basic authentication inside Tailscale. The application does not provide TLS. Keep the listener private and do not publish it directly. The local demo runs only on loopback and skips login. Approved readers can view hostnames, service names and historical metrics. Keep real settings, databases, logs and screenshots out of Git.
 
 Telegram is optional. When enabled, Orbit sends incident changes and the hub sends a daily summary at midnight WIB. Configure it on the peer too for independent hub outage alerts. The peer logs its own events locally, so overlapping notifications are possible. If both nodes go offline, neither can report the outage.
 
