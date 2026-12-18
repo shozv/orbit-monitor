@@ -70,6 +70,7 @@ def serve():
         monitor.DB = str(Path(tmp) / "demo.db")
         monitor.latest = populate(monitor.DB)
         with ThreadingHTTPServer((monitor.IP, monitor.PORT), monitor.Web) as server:
+            server.demo_only = True
             server.timeout = 1
             print("Demo http://127.0.0.1:8791", flush=True)
             while True:

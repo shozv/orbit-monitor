@@ -1,5 +1,10 @@
+import base64
+import binascii
+import hashlib
 import math
 import re
+import secrets
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
@@ -25,6 +30,36 @@ from metrics import counters, sample
 from storage import history, init, record
 
 PORT = 8791
+
+
+def password_digest(env):
+    value = env.get("DASHBOARD_SHA256", "")
+    if not re.fullmatch("[a-f0-9]{64}", value):
+        raise ValueError(
+            "Generate the hub login with python monitor.py --generate-password"
+        )
+    return value
+
+
+def authorized(header, digest):
+    scheme, _, data = header.partition(" ")
+    if scheme.lower() != "basic" or len(data) > 512:
+        return False
+    try:
+        user, _, password = base64.b64decode(data, validate=True).partition(b":")
+    except (ValueError, binascii.Error):
+        return False
+    return (
+        user == b"orbit"
+        and bool(password)
+        and secrets.compare_digest(hashlib.sha256(password).hexdigest(), digest)
+    )
+
+
+def generate_password():
+    # The password is a uniformly random 256-bit value, never a human passphrase.
+    password = secrets.token_urlsafe(32)
+    return password, hashlib.sha256(password.encode()).hexdigest()
 
 
 def configure(env):
@@ -199,6 +234,15 @@ class Web(BaseHTTPRequestHandler):
             body = json.dumps({"ts": latest.get("ts", 0)}).encode()
         elif not HUB or peer not in READERS:
             return self.send_error(403)
+        elif not getattr(self.server, "demo_only", False) and not authorized(
+            self.headers.get("Authorization", ""), DIGEST
+        ):
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Orbit"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         elif path in ("/api", "/export.csv"):
             h = urllib.parse.parse_qs(u.query).get("h", ["1"])[0]
             if h not in ("1", "24", "168", "720", "2160"):
@@ -255,8 +299,9 @@ class Web(BaseHTTPRequestHandler):
 
 
 def main():
-    global HUB, IP, HUB_IP, PEERS, READERS, UNITS
+    global DIGEST, HUB, IP, HUB_IP, PEERS, READERS, UNITS
     HUB, HUB_IP, PEERS, READERS, UNITS = configure(os.environ)
+    DIGEST = password_digest(os.environ) if HUB else None
     IP = HUB_IP if HUB else PEERS["Peer"]
     os.umask(0o077)
     with closing(sqlite3.connect(DB)) as c, c:
@@ -274,4 +319,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--generate-password"]:
+        password, digest = generate_password()
+        print(f"Store this once in a password manager (user orbit): {password}")
+        print(f"Only put this line in hub settings:\nDASHBOARD_SHA256={digest}")
+    elif len(sys.argv) > 1:
+        raise SystemExit("Usage: python monitor.py [--generate-password]")
+    else:
+        main()

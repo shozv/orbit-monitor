@@ -1,6 +1,8 @@
-# Replace every address with the corresponding Tailscale IPv4.
+# Hub example. Replace all example IPs and the generated digest.
 ROLE=hub
 HUB_IP=100.64.0.1
-PEER_IP=100.64.0.2
+PEERS=Web=100.64.0.2,Worker=100.64.0.4
 READERS=100.64.0.3
-UNITS=ssh,tailscaled
+DASHBOARD_SHA256=
+# Set explicitly for systemd, leave empty inside Docker.
+UNITS=
