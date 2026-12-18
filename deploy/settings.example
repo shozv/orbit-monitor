@@ -1,0 +1,6 @@
+# Replace every address with the corresponding Tailscale IPv4.
+ROLE=hub
+HUB_IP=100.64.0.1
+PEER_IP=100.64.0.2
+READERS=100.64.0.3
+UNITS=ssh,tailscaled
