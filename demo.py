@@ -65,7 +65,7 @@ def serve():
     with tempfile.TemporaryDirectory() as tmp:
         monitor.HUB = True
         monitor.IP = "127.0.0.1"
-        monitor.PEER_IP = "127.0.0.2"
+        monitor.PEERS = {"Peer": "127.0.0.2"}
         monitor.READERS = {monitor.IP}
         monitor.DB = str(Path(tmp) / "demo.db")
         monitor.latest = populate(monitor.DB)

@@ -1,6 +1,9 @@
+import math
+import re
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
-"""Private hub and peer for a pair of Linux hosts."""
+"""Private hub and peer for a fleet of Linux hosts."""
 
 import csv
 import io
@@ -13,6 +16,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
@@ -33,14 +37,34 @@ def configure(env):
     if env.get("ROLE") not in ("hub", "peer"):
         raise ValueError("Set ROLE to hub or peer")
     hub = env["ROLE"] == "hub"
-    a, b = address(env["HUB_IP"]), address(env["PEER_IP"])
-    if a == b:
-        raise ValueError("Choose two distinct nodes")
+    a = address(env["HUB_IP"])
+    if hub and "PEERS" in env:
+        if env.get("PEER_IP"):
+            raise ValueError("Use PEERS or PEER_IP, not both")
+        peers = {}
+        for entry in env["PEERS"].split(","):
+            name, sep, value = entry.strip().partition("=")
+            if (
+                not sep
+                or not re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,23}", name)
+                or name.lower() in {"hub", "constructor", "prototype", "tostring"}
+            ):
+                raise ValueError("Invalid or reserved peer name")
+            if name.lower() in {n.lower() for n in peers}:
+                raise ValueError("Duplicate peer name")
+            peers[name] = address(value)
+        if len(peers) > 16:
+            raise ValueError("Up to 16 peers are supported")
+    else:
+        peers = {"Peer": address(env["PEER_IP"])}
+    addresses = {a, *peers.values()}
+    if len(addresses) != len(peers) + 1:
+        raise ValueError("Node addresses must be distinct")
     readers = {address(x) for x in env.get("READERS", "").split(",") if x.strip()}
-    if hub and (not readers or readers.intersection([a, b])):
+    if hub and (not readers or readers.intersection(addresses)):
         raise ValueError("Specify separate reader devices for the hub")
     units = [x.strip() for x in env.get("UNITS", "tailscaled").split(",") if x.strip()]
-    return hub, a, b, readers, units
+    return hub, a, peers, readers, units
 
 
 DB = os.getenv("STATE_DIRECTORY", ".") + "/metrics.db"
@@ -69,6 +93,44 @@ def probe(url):
         return json.loads(r.read(65536))
 
 
+def poll_one(address, now):
+    start = time.monotonic()
+    try:
+        remote = probe(f"http://{address}:{PORT}/metrics")
+        if not isinstance(remote, dict) or not isinstance(remote.get("services"), dict):
+            return {}
+        if not isinstance(remote.get("host"), str) or abs(remote["ts"] - now) > 80:
+            return {}
+        for key in (
+            "ts",
+            "cpu",
+            "ram",
+            "disk",
+            "rx",
+            "tx",
+            "available",
+            "mem",
+            "swap",
+            "swapTotal",
+            "free",
+            "total",
+            "cores",
+            "uptime",
+        ):
+            if not math.isfinite(remote[key]) or remote[key] < 0:
+                return {}
+        return dict(remote, ms=round((time.monotonic() - start) * 1000, 1))
+    except (HTTPException, OSError, ValueError, KeyError, TypeError, OverflowError):
+        return {}
+
+
+def poll_peers(peers, now):
+    # Keep the configuration order even when requests finish out of order.
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = pool.map(lambda ip: poll_one(ip, now), peers.values())
+        return dict(zip(peers, results))
+
+
 def collect():
     global latest
     prev = counters()
@@ -81,24 +143,15 @@ def collect():
         if not HUB:
             latest = d
         data = {"Hub" if HUB else "Peer": d}
-        tic = time.monotonic()
-        try:
-            if HUB:
-                remote = probe(f"http://{PEER_IP}:{PORT}/metrics")
-                if (
-                    not isinstance(remote.get("services"), dict)
-                    or abs(remote["ts"] - t) > 80
-                ):
-                    raise ValueError()
-                data["Peer"] = dict(
-                    remote, ms=round((time.monotonic() - tic) * 1000, 1)
-                )
-            else:
+        if HUB:
+            data.update(poll_peers(PEERS, t))
+        else:
+            try:
                 if abs(probe(f"http://{HUB_IP}:{PORT}/health")["ts"] - t) > 80:
                     raise ValueError()
                 data["Monitor utama"] = dict(services={}, ram=0, disk=0)
-        except Exception:
-            data["Peer" if HUB else "Monitor utama"] = {}
+            except (HTTPException, OSError, ValueError, KeyError, TypeError):
+                data["Monitor utama"] = {}
         msgs = []
         with closing(sqlite3.connect(DB)) as c, c:
             for name, item in data.items():
@@ -142,7 +195,7 @@ class Web(BaseHTTPRequestHandler):
         mime = "application/json"
         if not HUB and peer == HUB_IP and path == "/metrics":
             body = json.dumps(latest).encode()
-        elif HUB and peer == PEER_IP and path == "/health":
+        elif HUB and peer in PEERS.values() and path == "/health":
             body = json.dumps({"ts": latest.get("ts", 0)}).encode()
         elif not HUB or peer not in READERS:
             return self.send_error(403)
@@ -202,12 +255,16 @@ class Web(BaseHTTPRequestHandler):
 
 
 def main():
-    global HUB, IP, HUB_IP, PEER_IP, READERS, UNITS
-    HUB, HUB_IP, PEER_IP, READERS, UNITS = configure(os.environ)
-    IP = HUB_IP if HUB else PEER_IP
+    global HUB, IP, HUB_IP, PEERS, READERS, UNITS
+    HUB, HUB_IP, PEERS, READERS, UNITS = configure(os.environ)
+    IP = HUB_IP if HUB else PEERS["Peer"]
     os.umask(0o077)
     with closing(sqlite3.connect(DB)) as c, c:
         init(c)
+        if HUB:
+            active = ["Hub", *PEERS]
+            placeholders = ",".join("?" for _ in active)
+            c.execute(f"delete from flags where node not in ({placeholders})", active)
     server = ThreadingHTTPServer((IP, PORT), Web, bind_and_activate=False)
     server.socket.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, b"tailscale0\0")
     server.server_bind()

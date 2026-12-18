@@ -23,7 +23,7 @@ class WebTest(unittest.TestCase):
                     HUB_IP="127.0.0.1",
                     HUB=True,
                     IP="127.0.0.1",
-                    PEER_IP="127.0.0.2",
+                    PEERS={"Peer": "127.0.0.2"},
                     READERS=set(),
                     latest=demo.populate(db),
                     PORT=server.server_port,
