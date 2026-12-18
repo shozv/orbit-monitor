@@ -1,4 +1,9 @@
-# Orbit Monitor
+# <img src="public/orbit.svg" width="36" alt=""> Orbit Monitor
+
+[![CI](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-56e1b2)](LICENSE)
+
+[Quick start](#run-the-local-demo) ? [Deployment](#deploy-on-a-private-tailnet) ? [Contributing](CONTRIBUTING.md) ? [Security](SECURITY.md)
 
 Orbit Monitor is a self-hosted VPS monitoring dashboard. Track CPU, memory, disk space and network traffic, review performance trends and get alerts when services go down.
 
