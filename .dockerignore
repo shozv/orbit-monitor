@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!main.tsx
+!index.html
+!style.css
+!vite-env.d.ts
+!public/
+!public/**
+!monitor.py
+!storage.py
+!metrics.py
+!demo.py

@@ -1,0 +1,16 @@
+services:
+  orbit:
+    build: .
+    network_mode: host
+    restart: unless-stopped
+    env_file: ./settings
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - data:/state
+    tmpfs:
+      - /tmp
+volumes:
+  data:

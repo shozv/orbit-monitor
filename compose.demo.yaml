@@ -1,0 +1,11 @@
+services:
+  demo:
+    build: .
+    command: ["python", "demo.py"]
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp

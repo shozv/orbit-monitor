@@ -25,3 +25,20 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node check.mjs
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Compose and the loopback demo
+        run: |
+          cp deploy/settings.example settings
+          docker compose config -q
+          docker compose -f compose.demo.yaml up --build -d
+          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8791/api | python3 -c "import json,sys; assert 'Hub' in json.load(sys.stdin)['nodes']"
+          curl -fsS http://127.0.0.1:8791/ | grep -q Orbit
+      - if: always()
+        run: docker compose -f compose.demo.yaml down
