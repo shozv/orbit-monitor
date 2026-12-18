@@ -1,0 +1,26 @@
+{
+  "name": "orbit-monitor",
+  "version": "0.1.0",
+  "description": "A two-node VPS dashboard for private Tailscale networks",
+  "scripts": {
+    "test": "python -m unittest",
+    "build": "tsc --noEmit --target ES2022 --jsx react-jsx --module ESNext --moduleResolution bundler --skipLibCheck main.tsx vite-env.d.ts && vite build"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "echarts": "^6.1.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true
+}
