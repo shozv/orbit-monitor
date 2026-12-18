@@ -1,3 +1,5 @@
+from contextlib import closing
+
 """Private hub and peer for a pair of Linux hosts."""
 
 import csv
@@ -98,7 +100,7 @@ def collect():
         except Exception:
             data["Peer" if HUB else "Monitor utama"] = {}
         msgs = []
-        with sqlite3.connect(DB) as c:
+        with closing(sqlite3.connect(DB)) as c, c:
             for name, item in data.items():
                 msgs.extend(record(c, t, name, item))
             if previous // 3600 != t // 3600:
@@ -148,7 +150,7 @@ class Web(BaseHTTPRequestHandler):
             h = urllib.parse.parse_qs(u.query).get("h", ["1"])[0]
             if h not in ("1", "24", "168", "720", "2160"):
                 return self.send_error(400)
-            with sqlite3.connect(DB) as c:
+            with closing(sqlite3.connect(DB)) as c, c:
                 rows = history(c, int(h))
                 if path == "/api":
                     body = json.dumps(
@@ -204,7 +206,7 @@ def main():
     HUB, HUB_IP, PEER_IP, READERS, UNITS = configure(os.environ)
     IP = HUB_IP if HUB else PEER_IP
     os.umask(0o077)
-    with sqlite3.connect(DB) as c:
+    with closing(sqlite3.connect(DB)) as c, c:
         init(c)
     server = ThreadingHTTPServer((IP, PORT), Web, bind_and_activate=False)
     server.socket.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, b"tailscale0\0")

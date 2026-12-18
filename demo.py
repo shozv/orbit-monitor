@@ -1,11 +1,13 @@
+from contextlib import closing
+
 """Run the compiled dashboard on loopback with synthetic telemetry."""
 
 import math
 import sqlite3
 import tempfile
 import time
-from pathlib import Path
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import monitor
 from storage import init, record
@@ -14,7 +16,7 @@ from storage import init, record
 def populate(db):
     now = int(time.time())
     nodes = {}
-    with sqlite3.connect(db) as c:
+    with closing(sqlite3.connect(db)) as c, c:
         init(c)
         for i in range(121):
             t = now - (120 - i) * 30
