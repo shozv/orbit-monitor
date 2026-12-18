@@ -6,3 +6,6 @@ READERS=100.64.0.3
 DASHBOARD_SHA256=
 # Set explicitly for systemd, leave empty inside Docker.
 UNITS=
+# Optional Telegram alerts. Leave empty to keep reports local.
+BOT_TOKEN=
+CHAT_ID=

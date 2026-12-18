@@ -3,11 +3,11 @@
 [![CI](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-56e1b2)](LICENSE)
 
-[Quick start](#run-the-local-demo) ? [Deployment](#deploy-on-a-private-tailnet) ? [Roadmap](ROADMAP.md) ? [Changelog](CHANGELOG.md) ? [Contributing](CONTRIBUTING.md) ? [Security](SECURITY.md)
+[Quick start](#run-the-local-demo) · [Deployment](#deploy-on-a-private-tailnet) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Orbit Monitor is a self-hosted VPS monitoring dashboard. Track CPU, memory, disk space and network traffic, review performance trends and get alerts when services go down.
 
-![Orbit dashboard showing two simulated Linux servers and their CPU history](docs/demo.png)
+![Orbit dashboard showing four simulated Linux servers and their CPU history](docs/demo.png)
 
 *The screenshot uses synthetic data. Interface language is Indonesian. Timestamps use WIB (UTC+7).*
 
@@ -35,7 +35,7 @@ Open [the local dashboard](http://127.0.0.1:8791/). The four-server demo generat
 
 ## Deploy on a private tailnet
 
-A **hub** stores history and serves the dashboard. It polls 1?16 **peers** concurrently. Each peer checks the hub heartbeat. Install one instance per Linux machine with synchronized clocks and a working tailscale0 interface. Allow TCP 8791 between the hub and each peer in both directions, and from reader devices to the hub.
+A **hub** stores history and serves the dashboard. It polls 1–16 **peers** concurrently. Each peer checks the hub heartbeat. Install one instance per Linux machine with synchronized clocks and a working tailscale0 interface. Allow TCP 8791 between the hub and each peer in both directions, and from reader devices to the hub.
 
 ### Configure the hub
 
