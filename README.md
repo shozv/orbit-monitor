@@ -1,6 +1,6 @@
 # Orbit Monitor
 
-A private dashboard for two Linux servers connected by Tailscale. The **hub** stores both servers' metrics and serves the dashboard. The **peer** reports its own measurements and checks whether the hub is still collecting data.
+Orbit Monitor is a self-hosted VPS monitoring dashboard. Track CPU, memory, disk space and network traffic, review performance trends and get alerts when services go down.
 
 ![Orbit dashboard showing two simulated Linux servers and their CPU history](docs/demo.png)
 
@@ -29,6 +29,8 @@ Open [the local dashboard](http://127.0.0.1:8791/). The demo generates a rolling
 - Samples every 30 seconds with 90-day retention. Charts and CSV downloads average longer ranges into time buckets. CSV timestamps are Unix seconds.
 
 ## Deploy on a private tailnet
+
+The current version monitors two Linux servers over Tailscale. The **hub** stores both servers' metrics and serves the dashboard. The **peer** reports its own measurements and checks whether the hub is still collecting data.
 
 Use two Linux systems with systemd, Python 3.12+, synchronized clocks and a working tailscale0 interface. Build the UI once on a development machine. Copy monitor.py, metrics.py and storage.py into /opt/orbit-monitor on both hosts. Copy the built dist directory to /opt/orbit-monitor/dist on the hub only. Keep the application files readable by the service user.
 
