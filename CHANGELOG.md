@@ -12,6 +12,7 @@ Existing hubs must set DASHBOARD_SHA256 before restarting. Use the generated pas
 - Mandatory browser authentication for approved dashboard readers
 - Linux Compose deployment and an isolated demo that uses synthetic data
 - CI checks for the backend, frontend, browsers and Docker image
+- English interface and light theme. Both follow the browser and system settings until changed in the header, and the choice is remembered on that device
 
 ### Fixed
 

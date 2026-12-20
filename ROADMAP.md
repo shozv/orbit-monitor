@@ -6,11 +6,12 @@
 - A generated dashboard password and device allowlist
 - Native systemd and Linux Docker Compose deployments
 - Synthetic four-node demo with automated mobile and desktop checks
+- English and Indonesian interface with light and dark themes
 
 ## Next
 
 - Setup wizard with configuration validation and a connection preview
-- English localization, theme selection and keyboard navigation review
+- Full keyboard navigation review, including focus return from dialogs
 - Discord and webhook delivery with retry handling
 - Optional private domain and HTTPS deployment guide
 

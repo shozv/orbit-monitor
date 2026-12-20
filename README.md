@@ -9,7 +9,7 @@ Orbit Monitor is a self-hosted VPS monitoring dashboard. Track CPU, memory, disk
 
 ![Orbit dashboard showing four simulated Linux servers and their CPU history](docs/demo.png)
 
-*The screenshot uses synthetic data. Interface language is Indonesian. Timestamps use WIB (UTC+7).*
+*The screenshot uses synthetic data. The interface is available in English and Indonesian with light and dark themes. It follows the browser language and system theme until you pick one in the header. Timestamps use WIB (UTC+7).*
 
 ## Run the local demo
 
