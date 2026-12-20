@@ -1,20 +1,55 @@
+:root {
+  /* light-dark() picks by color-scheme: the system setting, or data-theme once chosen */
+  --bg: light-dark(#f3f5f7, #101316);
+  --head: light-dark(#ffffff, #14181c);
+  --card: light-dark(#ffffff, #191e23);
+  --field: light-dark(#ffffff, #1d2329);
+  --sunken: light-dark(#e6ebef, #101418);
+  --chosen: light-dark(#ffffff, #303940);
+  --hover: light-dark(#e3e9ee, #293139);
+  --line: light-dark(#dbe2e8, #2e353d);
+  --line-strong: light-dark(#c3cdd5, #38414a);
+  --track: light-dark(#e0e6eb, #343c43);
+  --fg: light-dark(#141a1f, #f0f4f6);
+  --muted: light-dark(#55626d, #a8b3bd);
+  --green: light-dark(#0b7a57, #63deb4);
+  --orange: light-dark(#a1520b, #ffbb78);
+  --focus: light-dark(#0b7a57, #67edc3);
+  --sel: light-dark(#bdeadb, #215c51);
+  --veil: light-dark(#1a242c66, #010509aa);
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  /* darken server accents enough for text contrast on light cards */
+  --accent-ink: color-mix(
+    in srgb,
+    var(--accent) 50%,
+    light-dark(#000, var(--accent))
+  );
+}
 * {
   box-sizing: border-box;
 }
 html {
-  color-scheme: dark;
+  color-scheme: light dark;
   font:
     15px "Segoe UI",
     Arial,
     sans-serif;
-  color: #f0f4f6;
+  color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
 body {
   margin: 0;
+  background: var(--bg);
 }
 ::selection {
-  background: #215c51;
+  background: var(--sel);
 }
 button,
 a,
@@ -36,20 +71,20 @@ select {
 button:hover,
 a:hover,
 select:hover {
-  background: #293139;
+  background: var(--hover);
 }
 button:focus-visible,
 a:focus-visible,
 select:focus-visible {
-  outline: 2px solid #67edc3;
+  outline: 2px solid var(--focus);
 }
 svg {
   width: 17px;
   height: 17px;
 }
 header {
-  background: #14181c;
-  border-bottom: 1px solid #292f36;
+  background: var(--head);
+  border-bottom: 1px solid var(--line);
 }
 .wrap {
   width: min(1140px, 92%);
@@ -84,7 +119,7 @@ strong {
 strong svg {
   width: 29px;
   height: 29px;
-  color: #56e1b2;
+  color: var(--green);
 }
 nav {
   height: 100%;
@@ -95,10 +130,10 @@ nav button {
   border-radius: 0;
   border-bottom: 2px solid transparent;
   padding: 0 5px;
-  color: #adb7c0;
+  color: var(--muted);
 }
 nav button.on {
-  color: #67eac0;
+  color: var(--green);
   border-color: currentColor;
 }
 .private,
@@ -108,7 +143,7 @@ footer,
 .foot,
 .legend {
   font-size: 13px;
-  color: #a8b3bd;
+  color: var(--muted);
 }
 .private,
 .legend small,
@@ -133,7 +168,7 @@ h3 button {
   font-size: 11px;
   font-weight: 650;
   letter-spacing: 1.7px;
-  color: #90a0ac;
+  color: var(--muted);
 }
 h1,
 h2,
@@ -159,13 +194,13 @@ h2 {
 .actions button,
 .actions a,
 select {
-  border: 1px solid #38414a;
-  background: #1d2329;
+  border: 1px solid var(--line-strong);
+  background: var(--field);
   padding: 9px 12px;
 }
 .actions a:hover,
 .actions button:hover {
-  background: #303b46;
+  background: var(--hover);
 }
 .pair {
   display: grid;
@@ -173,9 +208,9 @@ select {
   gap: 18px;
 }
 section {
-  border: 1px solid #2e353d;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: #191e23;
+  background: var(--card);
   padding: 22px 24px;
   margin-bottom: 18px;
 }
@@ -186,7 +221,7 @@ section {
   width: 43px;
   height: 43px;
   border-radius: 11px;
-  color: var(--accent);
+  color: var(--accent-ink);
   background: color-mix(in srgb, var(--accent) 11%, transparent);
   display: grid;
   place-items: center;
@@ -203,10 +238,10 @@ code {
     monospace;
 }
 .green {
-  color: #63deb4;
+  color: var(--green);
 }
 .orange {
-  color: #ffbb78;
+  color: var(--orange);
 }
 .dot {
   display: inline-block;
@@ -238,12 +273,12 @@ code {
   font-weight: 550;
 }
 em {
-  color: #a8b3bd;
+  color: var(--muted);
   font: 18px "Segoe UI";
   margin-left: 3px;
 }
 .track {
-  background: #343c43;
+  background: var(--track);
   height: 5px;
   border-radius: 4px;
   overflow: hidden;
@@ -254,7 +289,7 @@ em {
   border-radius: 4px;
 }
 .foot {
-  border-top: 1px solid #30373e;
+  border-top: 1px solid var(--line);
   padding-top: 14px;
   gap: 18px;
   flex-wrap: wrap;
@@ -266,7 +301,7 @@ em {
   width: 14px;
 }
 .foot button {
-  color: var(--accent);
+  color: var(--accent-ink);
   padding: 3px;
   font-size: 13px;
 }
@@ -283,19 +318,19 @@ em {
   margin: 0;
 }
 .tabs {
-  background: #101418;
+  background: var(--sunken);
   padding: 3px;
   border-radius: 8px;
   display: flex;
 }
 .tabs button {
   padding: 6px 12px;
-  color: #aebac5;
+  color: var(--muted);
   font-size: 13px;
 }
 .tabs .chosen {
-  background: #303940;
-  color: white;
+  background: var(--chosen);
+  color: var(--fg);
 }
 select {
   padding: 6px 10px;
@@ -306,7 +341,7 @@ select {
 }
 .row,
 .event {
-  border-top: 1px solid #2c333a;
+  border-top: 1px solid var(--line);
   padding: 13px 0;
   font-size: 14px;
   gap: 12px;
@@ -334,7 +369,7 @@ footer {
 .veil {
   position: fixed;
   inset: 0;
-  background: #010509aa;
+  background: var(--veil);
   display: grid;
   place-items: center;
   z-index: 5;
@@ -494,4 +529,15 @@ h3 {
 }
 .pair > section:only-child {
   grid-column: 1/-1;
+}
+.prefs {
+  display: flex;
+  gap: 2px;
+  margin-left: -8px;
+}
+.prefs button {
+  min-width: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }

@@ -21,6 +21,8 @@ try {
     const p = await browser.newPage({
       viewport: { width, height: 920 },
       deviceScaleFactor: 1,
+      locale: "id-ID",
+      colorScheme: "dark",
     });
     p.setDefaultTimeout(6000);
     p.on("pageerror", (e) => console.log(e.message));
@@ -43,6 +45,19 @@ try {
     assert.equal(resp.status(), 200);
     assert.match(await resp.text(), /Hub/);
     console.log(width, resp.status(), (await resp.text()).split("\n").length);
+    // Language and theme choices switch the UI and survive a reload.
+    await p.getByRole("button", { name: "Switch to English" }).click();
+    await p.getByRole("button", { name: "Light mode" }).click();
+    await p.getByText("Incident history").waitFor();
+    await p.reload();
+    await p.getByText("4 of 4 servers connected").waitFor();
+    assert.equal(await p.evaluate(() => document.documentElement.lang), "en");
+    assert.equal(
+      await p.evaluate(() => getComputedStyle(document.body).backgroundColor),
+      "rgb(243, 245, 247)",
+    );
+    if (width === 1366)
+      await p.screenshot({ path: "light.png", fullPage: true });
     await p.close();
   }
 } finally {

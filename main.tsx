@@ -15,6 +15,8 @@ import {
   ChevronRight,
   X,
   ShieldCheck,
+  Sun,
+  Moon,
 } from "lucide-react";
 import * as ec from "echarts/core";
 import { LineChart } from "echarts/charts";
@@ -41,11 +43,145 @@ const colors = [
     "#d89673",
     "#80d1c6",
   ],
-  ranges = ["1 jam", "24 jam", "7 hari", "30 hari", "90 hari"],
   hours = [1, 24, 168, 720, 2160];
-const metrics = ["CPU", "RAM", "Disk", "Unduh", "Unggah", "Latensi"];
-const time = (t: number, date = false) =>
-  new Date(t * 1000).toLocaleString("id-ID", {
+const text = {
+  id: {
+    locale: "id-ID",
+    ranges: ["1 jam", "24 jam", "7 hari", "30 hari", "90 hari"],
+    metrics: ["CPU", "RAM", "Disk", "Unduh", "Unggah", "Latensi"],
+    age: (d: number, h: number, m: number) => `${d} hari ${h}j ${m}m`,
+    pages: ["Ringkasan", "Layanan", "Insiden"],
+    titles: ["Ringkasan server", "Status layanan", "Riwayat insiden"],
+    eyebrow: "INFRASTRUKTUR / VPS",
+    chart: "Grafik ",
+    showChart: "Lihat grafik ",
+    checks: "pemeriksaan",
+    noStatus: "Status tidak tersedia",
+    active: "Aktif",
+    states: { recovered: "Pulih", warning: "Peringatan", critical: "Kritis" },
+    connecting: "Menghubungkan…",
+    refresh: "Segarkan",
+    offline: "Dashboard tidak terhubung. Periksa Tailscale lalu segarkan.",
+    late: "Sampel terlambat. Menampilkan data terakhir.",
+    loading: "Mengambil metrik…",
+    noData: "Belum ada data",
+    online: "Online",
+    stale: "Data lama",
+    unreachable: "Tidak terjangkau",
+    detail: "Detail",
+    performance: "Performa",
+    metric: "Metrik",
+    latency: "HTTP antar-VPS",
+    since: "Sejak ",
+    waiting: "Menunggu sampel",
+    perServer: "Pemeriksaan per server",
+    services: "Layanan",
+    connected: (n: number, all: number) => `${n} dari ${all} server terhubung`,
+    noIncidents: "Belum ada insiden.",
+    serverDetail: "Detail server",
+    close: "Tutup",
+    facts: ["RAM tersedia", "Disk tersedia", "Swap terpakai", "Sampel"],
+    footer: "Orbit Monitor · Interval 30 detik · Retensi 90 hari",
+    switchLang: "Switch to English",
+    otherLang: "EN",
+    light: "Mode terang",
+    dark: "Mode gelap",
+  },
+  en: {
+    locale: "en-GB",
+    ranges: ["1 hour", "24 hours", "7 days", "30 days", "90 days"],
+    metrics: ["CPU", "RAM", "Disk", "Download", "Upload", "Latency"],
+    age: (d: number, h: number, m: number) => `${d}d ${h}h ${m}m`,
+    pages: ["Overview", "Services", "Incidents"],
+    titles: ["Server overview", "Service status", "Incident history"],
+    eyebrow: "INFRASTRUCTURE / VPS",
+    chart: "Chart: ",
+    showChart: "Show chart: ",
+    checks: "checks",
+    noStatus: "Status unavailable",
+    active: "Active",
+    states: {
+      recovered: "Recovered",
+      warning: "Warning",
+      critical: "Critical",
+    },
+    connecting: "Connecting…",
+    refresh: "Refresh",
+    offline: "Dashboard is offline. Check Tailscale, then refresh.",
+    late: "Samples are late. Showing the latest data.",
+    loading: "Loading metrics…",
+    noData: "No data yet",
+    online: "Online",
+    stale: "Stale data",
+    unreachable: "Unreachable",
+    detail: "Details",
+    performance: "Performance",
+    metric: "Metric",
+    latency: "HTTP between servers",
+    since: "Since ",
+    waiting: "Waiting for samples",
+    perServer: "Checks per server",
+    services: "Services",
+    connected: (n: number, all: number) => `${n} of ${all} servers connected`,
+    noIncidents: "No incidents yet.",
+    serverDetail: "Server details",
+    close: "Close",
+    facts: ["Available RAM", "Free disk", "Swap used", "Sample"],
+    footer: "Orbit Monitor · 30-second interval · 90-day retention",
+    switchLang: "Ganti ke Bahasa Indonesia",
+    otherLang: "ID",
+    light: "Light mode",
+    dark: "Dark mode",
+  },
+};
+type Lang = keyof typeof text;
+// Canvas charts cannot read CSS variables, so they get their own copy of the theme.
+const ink = {
+  dark: {
+    tip: "#20262c",
+    edge: "#39444b",
+    fg: "#fff",
+    axis: "#9daab1",
+    grid: "#2b3239",
+  },
+  light: {
+    tip: "#fff",
+    edge: "#c3cdd5",
+    fg: "#141a1f",
+    axis: "#55626d",
+    grid: "#dbe2e8",
+  },
+};
+const saved = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const keep = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+};
+const firstLang = (): Lang => {
+  const v = saved("orbit-lang");
+  return v === "id" || v === "en"
+    ? v
+    : navigator.language.startsWith("id")
+      ? "id"
+      : "en";
+};
+const firstTheme = () => {
+  const v = saved("orbit-theme");
+  return v === "light" || v === "dark"
+    ? v
+    : matchMedia("(prefers-color-scheme: light)").matches
+      ? "light"
+      : "dark";
+};
+const time = (t: number, date = false, locale = "id-ID") =>
+  new Date(t * 1000).toLocaleString(locale, {
     timeZone: "Asia/Jakarta",
     ...(date ? { day: "numeric", month: "short" } : {}),
     hour: "2-digit",
@@ -57,13 +193,12 @@ const speed = (v: number) =>
   v >= 1048576
     ? (v / 1048576).toFixed(1) + " MB/s"
     : (v / 1024).toFixed(1) + " KB/s";
-const age = (t: number) =>
-  Math.floor(t / 86400) +
-  " hari " +
-  Math.floor((t / 3600) % 24) +
-  "j " +
-  Math.floor((t / 60) % 60) +
-  "m";
+const age = (t: number, l: Lang) =>
+  text[l].age(
+    Math.floor(t / 86400),
+    Math.floor((t / 3600) % 24),
+    Math.floor((t / 60) % 60),
+  );
 const names: any = {
   nginx: "Nginx",
   mariadb: "MariaDB",
@@ -71,7 +206,9 @@ const names: any = {
   tailscaled: "Tailscale",
   "php8.3-fpm": "PHP-FPM",
 };
-function Plot({ rows, m, h, servers }: any) {
+function Plot({ rows, m, h, servers, lang, theme }: any) {
+  const t = text[lang as Lang],
+    c = ink[theme as "dark" | "light"];
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const chart = ec.init(ref.current!, undefined, { renderer: "canvas" });
@@ -86,9 +223,9 @@ function Plot({ rows, m, h, servers }: any) {
       tooltip: {
         trigger: "axis",
         confine: true,
-        backgroundColor: "#20262c",
-        borderColor: "#39444b",
-        textStyle: { color: "#fff" },
+        backgroundColor: c.tip,
+        borderColor: c.edge,
+        textStyle: { color: c.fg },
         valueFormatter: (v: any) => (v == null ? "—" : units(v)),
       },
       xAxis: {
@@ -98,9 +235,10 @@ function Plot({ rows, m, h, servers }: any) {
         splitNumber: 5,
         axisLine: { show: false },
         axisLabel: {
-          color: "#9daab1",
+          color: c.axis,
           hideOverlap: true,
-          formatter: (v: number) => time(v / 1000, end - start >= 86400),
+          formatter: (v: number) =>
+            time(v / 1000, end - start >= 86400, t.locale),
         },
       },
       yAxis: {
@@ -112,8 +250,8 @@ function Plot({ rows, m, h, servers }: any) {
                 Math.min(100, Math.max(10, Math.ceil(v.max / 10) * 10))
             : undefined,
         splitNumber: 4,
-        axisLabel: { color: "#9daab1", formatter: units },
-        splitLine: { lineStyle: { color: "#2b3239", type: "dashed" } },
+        axisLabel: { color: c.axis, formatter: units },
+        splitLine: { lineStyle: { color: c.grid, type: "dashed" } },
       },
       series: servers.map((name: string, i: number) => ({
         name,
@@ -140,13 +278,13 @@ function Plot({ rows, m, h, servers }: any) {
       obs.disconnect();
       chart.dispose();
     };
-  }, [rows, m, h, servers.join(",")]);
+  }, [rows, m, h, servers.join(","), lang, theme]);
   return (
     <div
       ref={ref}
       style={{ height: 225 }}
       role="img"
-      aria-label={"Grafik " + metrics[m]}
+      aria-label={t.chart + t.metrics[m]}
     />
   );
 }
@@ -158,8 +296,17 @@ function App() {
     [metric, choose] = useState(0),
     [tick, refresh] = useState(0),
     [focus, detail] = useState(-1),
-    [busy, loading] = useState(true);
-  const h = hours[range];
+    [busy, loading] = useState(true),
+    [lang, speak] = useState(firstLang),
+    [theme, paint] = useState(firstTheme);
+  const h = hours[range],
+    t = text[lang],
+    metrics = t.metrics,
+    when = (s: number, date = false) => time(s, date, t.locale);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dataset.theme = theme;
+  }, [lang, theme]);
   useEffect(() => {
     let stop = false;
     async function get() {
@@ -207,16 +354,18 @@ function App() {
         <h3>
           <span className="dot" style={{ background: colors[i] }} />
           {n}
-          <small>{Object.keys(v.services || {}).length} pemeriksaan</small>
+          <small>
+            {Object.keys(v.services || {}).length} {t.checks}
+          </small>
         </h3>
         {!ok(n) ? (
-          <p>Status tidak tersedia</p>
+          <p>{t.noStatus}</p>
         ) : (
           Object.entries(v.services).map(([k, a]) => (
             <div className="row" key={k}>
               {names[k] || k}
               <span className={a == "active" ? "green" : "orange"}>
-                {a == "active" ? "Aktif" : String(a)}
+                {a == "active" ? t.active : String(a)}
               </span>
             </div>
           ))
@@ -225,19 +374,19 @@ function App() {
     );
   };
   const events = (rows: any[]) =>
-    rows.map(([t, n, k, state], i) => (
+    rows.map(([ts, n, k, state], i) => (
       <div key={i} className="event">
         <b className={state == "recovered" ? "green" : "orange"}>
           {state == "recovered"
-            ? "Pulih"
+            ? t.states.recovered
             : state == "warning"
-              ? "Peringatan"
-              : "Kritis"}
+              ? t.states.warning
+              : t.states.critical}
         </b>
         <span>
           {n} · {names[k] || k}
         </span>
-        <small>{time(t, true)} WIB</small>
+        <small>{when(ts, true)} WIB</small>
       </div>
     ));
   return (
@@ -249,10 +398,11 @@ function App() {
             Orbit
           </strong>
           <nav>
-            {["Ringkasan", "Layanan", "Insiden"].map((label, i) => (
+            {t.pages.map((label, i) => (
               <button
                 key={i}
                 onClick={() => go(i)}
+                aria-current={page === i ? "page" : undefined}
                 className={page === i ? "on" : ""}
               >
                 {[<Activity />, <Layers />, <Bell />][i]}
@@ -266,21 +416,44 @@ function App() {
           <span className="private">
             <ShieldCheck /> Tailscale
           </span>
+          <div className="prefs">
+            <button
+              aria-label={t.switchLang}
+              title={t.switchLang}
+              onClick={() => {
+                const next = lang === "id" ? "en" : "id";
+                speak(next);
+                keep("orbit-lang", next);
+              }}
+            >
+              {t.otherLang}
+            </button>
+            <button
+              aria-label={theme === "dark" ? t.light : t.dark}
+              title={theme === "dark" ? t.light : t.dark}
+              onClick={() => {
+                const next = theme === "dark" ? "light" : "dark";
+                paint(next);
+                keep("orbit-theme", next);
+              }}
+            >
+              {theme === "dark" ? <Sun /> : <Moon />}
+            </button>
+          </div>
         </div>
       </header>
       <main className="wrap">
         <div className="heading">
           <div>
-            <div className="eyebrow">INFRASTRUKTUR / VPS</div>
-            <h1>
-              {["Ringkasan server", "Status layanan", "Riwayat insiden"][page]}
-            </h1>
+            <div className="eyebrow">{t.eyebrow}</div>
+            <h1>{t.titles[page]}</h1>
           </div>
           <div className="actions">
-            <small>{d ? time(d.ts) + " WIB" : "Menghubungkan…"}</small>
+            <small>{d ? when(d.ts) + " WIB" : t.connecting}</small>
             <button
               disabled={busy}
-              title="Segarkan"
+              title={t.refresh}
+              aria-label={t.refresh}
               onClick={() => refresh(tick + 1)}
             >
               <RefreshCw className={busy ? "spin" : ""} />
@@ -292,13 +465,7 @@ function App() {
           </div>
         </div>
         {stale && (
-          <p className="orange">
-            {error
-              ? "Dashboard tidak terhubung. Periksa Tailscale lalu segarkan."
-              : d
-                ? "Sampel terlambat. Menampilkan data terakhir."
-                : "Mengambil metrik…"}
-          </p>
+          <p className="orange">{error ? t.offline : d ? t.late : t.loading}</p>
         )}
         {d && (
           <>
@@ -320,15 +487,11 @@ function App() {
                           </div>
                           <div>
                             <h2>{n}</h2>
-                            <code>{v.host || "Belum ada data"}</code>
+                            <code>{v.host || t.noData}</code>
                           </div>
                           <span className={ok(n) ? "green" : "orange"}>
                             <i className="dot" />
-                            {ok(n)
-                              ? "Online"
-                              : stale
-                                ? "Data lama"
-                                : "Tidak terjangkau"}
+                            {ok(n) ? t.online : stale ? t.stale : t.unreachable}
                           </span>
                         </div>
                         {v.host && (
@@ -338,7 +501,7 @@ function App() {
                                 <button
                                   key={k}
                                   onClick={() => choose(j)}
-                                  title={"Lihat grafik " + metrics[j]}
+                                  title={t.showChart + metrics[j]}
                                 >
                                   <small>{metrics[j]}</small>
                                   <div className="num">
@@ -360,7 +523,7 @@ function App() {
                             <div className="foot">
                               <span>
                                 <Clock3 />
-                                {age(v.uptime)}
+                                {age(v.uptime, lang)}
                               </span>
                               <span>
                                 <ArrowDown />
@@ -371,7 +534,7 @@ function App() {
                                 {speed(v.tx)}
                               </span>
                               <button onClick={() => detail(i)}>
-                                Detail
+                                {t.detail}
                                 <ChevronRight />
                               </button>
                             </div>
@@ -383,9 +546,9 @@ function App() {
                 </div>
                 <section className="chart">
                   <div className="bar">
-                    <h2>Performa</h2>
+                    <h2>{t.performance}</h2>
                     <select
-                      aria-label="Metrik"
+                      aria-label={t.metric}
                       value={metric}
                       onChange={(e) => choose(+e.target.value)}
                     >
@@ -396,9 +559,10 @@ function App() {
                       ))}
                     </select>
                     <div className="tabs">
-                      {ranges.map((v, i) => (
+                      {t.ranges.map((v, i) => (
                         <button
                           key={i}
+                          aria-pressed={range === i}
                           className={range === i ? "chosen" : ""}
                           onClick={() => period(i)}
                         >
@@ -421,14 +585,21 @@ function App() {
                     )}
                     <small>
                       {metric === 5
-                        ? "HTTP antar-VPS"
+                        ? t.latency
                         : d.history.length
-                          ? "Sejak " + time(d.history[0][0], true) + " WIB"
-                          : "Menunggu sampel"}
+                          ? t.since + when(d.history[0][0], true) + " WIB"
+                          : t.waiting}
                     </small>
                   </div>
                   {d.history.length > 0 && (
-                    <Plot servers={servers} rows={d.history} m={metric} h={h} />
+                    <Plot
+                      servers={servers}
+                      rows={d.history}
+                      m={metric}
+                      h={h}
+                      lang={lang}
+                      theme={theme}
+                    />
                   )}
                 </section>
               </>
@@ -436,10 +607,8 @@ function App() {
             {page !== 2 ? (
               <>
                 <div className="bar">
-                  <h2>{page ? "Pemeriksaan per server" : "Layanan"}</h2>
-                  <small>
-                    {count} dari {servers.length} server terhubung
-                  </small>
+                  <h2>{page ? t.perServer : t.services}</h2>
+                  <small>{t.connected(count, servers.length)}</small>
                 </div>
                 <div className="pair">
                   {servers.map((_, i) => serviceList(i))}
@@ -451,7 +620,7 @@ function App() {
                   events(d.events)
                 ) : (
                   <p>
-                    <CheckCircle2 /> Belum ada insiden.
+                    <CheckCircle2 /> {t.noIncidents}
                   </p>
                 )}
               </section>
@@ -461,14 +630,14 @@ function App() {
                 <section
                   role="dialog"
                   aria-modal="true"
-                  aria-label="Detail server"
+                  aria-label={t.serverDetail}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <h3>
                     {servers[focus]}
                     <button
                       autoFocus
-                      aria-label="Tutup"
+                      aria-label={t.close}
                       onClick={() => detail(-1)}
                     >
                       <X />
@@ -479,11 +648,11 @@ function App() {
                       {Object.entries({
                         Hostname: v.host,
                         CPU: v.cores + " vCPU",
-                        "RAM tersedia": gb(v.available) + " / " + gb(v.mem),
-                        "Disk tersedia": gb(v.free) + " / " + gb(v.total),
-                        "Swap terpakai": gb(v.swap) + " / " + gb(v.swapTotal),
-                        Uptime: age(v.uptime),
-                        Sampel: time(v.ts) + " WIB",
+                        [t.facts[0]]: gb(v.available) + " / " + gb(v.mem),
+                        [t.facts[1]]: gb(v.free) + " / " + gb(v.total),
+                        [t.facts[2]]: gb(v.swap) + " / " + gb(v.swapTotal),
+                        Uptime: age(v.uptime, lang),
+                        [t.facts[3]]: when(v.ts) + " WIB",
                       }).map(([k, x]) => (
                         <div className="row" key={k}>
                           {k}
@@ -497,7 +666,7 @@ function App() {
             )}
           </>
         )}
-        <footer>Orbit Monitor · Interval 30 detik · Retensi 90 hari</footer>
+        <footer>{t.footer}</footer>
       </main>
     </>
   );
