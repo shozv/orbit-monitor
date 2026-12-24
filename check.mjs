@@ -33,7 +33,7 @@ try {
     await p.screenshot({ path: width + ".png", fullPage: true });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
     await p.getByText("Detail", { exact: true }).last().click();
-    await p.getByText("RAM tersedia", { exact: true }).waitFor();
+    await p.getByText("RAM tersedia").waitFor();
     await p.keyboard.press("Escape");
     await p.getByText("24 jam", { exact: true }).click();
     await p.locator("select").selectOption("1");

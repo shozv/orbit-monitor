@@ -44,6 +44,22 @@ const colors = [
     "#80d1c6",
   ],
   hours = [1, 24, 168, 720, 2160];
+// The public demo is a static build. It reads API responses saved by demo.py.
+const demo = import.meta.env.MODE === "demo";
+const source = (h: number) =>
+  demo
+    ? { api: `./data/${h}.json`, csv: `./data/${h}.csv` }
+    : { api: `/api?h=${h}`, csv: `/export.csv?h=${h}` };
+// Saved responses keep their build time, so move every timestamp up to now.
+const shift = (a: any) => {
+  const now = Math.floor(Date.now() / 1000),
+    by = now - a.ts;
+  a.ts = a.now = now;
+  for (const n of Object.values<any>(a.nodes)) n.ts += by;
+  for (const row of [...a.history, ...a.events]) row[0] += by;
+  for (const flag of a.flags) flag[2] += by;
+  return a;
+};
 const text = {
   id: {
     locale: "id-ID",
@@ -60,6 +76,7 @@ const text = {
     active: "Aktif",
     states: { recovered: "Pulih", warning: "Peringatan", critical: "Kritis" },
     issues: {} as Record<string, string>,
+    demo: "Demo · data simulasi. Tidak ada server sungguhan yang dipantau.",
     connecting: "Menghubungkan…",
     refresh: "Segarkan",
     offline: "Dashboard tidak terhubung. Periksa Tailscale lalu segarkan.",
@@ -113,6 +130,7 @@ const text = {
       "Disk penuh": "Disk nearly full",
       "CPU > 85% selama 5 menit": "CPU > 85% for 5 minutes",
     } as Record<string, string>,
+    demo: "Demo · simulated data. No real servers are being monitored.",
     connecting: "Connecting…",
     refresh: "Refresh",
     offline: "Dashboard is offline. Check Tailscale, then refresh.",
@@ -320,14 +338,14 @@ function App() {
     async function get() {
       loading(true);
       try {
-        const r = await fetch("/api?h=" + h, {
+        const r = await fetch(source(h).api, {
           signal: AbortSignal.timeout(8000),
         });
         if (!r.ok) throw Error();
         const a = await r.json();
         if (!a.nodes) throw Error();
         if (!stop) {
-          set(a);
+          set(demo ? shift(a) : a);
           fail(false);
         }
       } catch {
@@ -421,10 +439,14 @@ function App() {
               </button>
             ))}
           </nav>
-          <span className="private">
-            <ShieldCheck /> Tailscale
-          </span>
           <div className="prefs">
+            {demo ? (
+              <a href="https://github.com/shozv/orbit-monitor">GitHub</a>
+            ) : (
+              <span className="private">
+                <ShieldCheck /> Tailscale
+              </span>
+            )}
             <button
               aria-label={t.switchLang}
               title={t.switchLang}
@@ -451,6 +473,7 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        {demo && <p className="demo">{t.demo}</p>}
         <div className="heading">
           <div>
             <div className="eyebrow">{t.eyebrow}</div>
@@ -466,7 +489,7 @@ function App() {
             >
               <RefreshCw className={busy ? "spin" : ""} />
             </button>
-            <a href={"/export.csv?h=" + h} download="orbit.csv">
+            <a href={source(h).csv} download="orbit.csv">
               <Download />
               CSV
             </a>
