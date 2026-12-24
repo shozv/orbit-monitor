@@ -43,15 +43,13 @@ Open [the local dashboard](http://127.0.0.1:8791/). The four-server demo generat
 ## How it works
 
 ```mermaid
-flowchart LR
-  R[Approved browser] -- "login over Tailscale" --> H
+flowchart TB
+  R[Approved browser] -- "login over Tailscale" --> M
   subgraph H[Hub]
     M[monitor.py] --> S[(SQLite)]
   end
-  M -- "reads metrics every 30 s" --> A[Peer 1]
-  M -- "reads metrics every 30 s" --> B[Peer 2 to 16]
-  A -. "checks hub heartbeat" .-> M
-  B -. "checks hub heartbeat" .-> M
+  M -- "reads metrics every 30 s" --> P[1 to 16 peers]
+  P -. "check hub heartbeat" .-> M
   M -- "incident changes" --> T[Telegram, optional]
 ```
 
