@@ -59,6 +59,7 @@ const text = {
     noStatus: "Status tidak tersedia",
     active: "Aktif",
     states: { recovered: "Pulih", warning: "Peringatan", critical: "Kritis" },
+    issues: {} as Record<string, string>,
     connecting: "Menghubungkan…",
     refresh: "Segarkan",
     offline: "Dashboard tidak terhubung. Periksa Tailscale lalu segarkan.",
@@ -105,6 +106,13 @@ const text = {
       warning: "Warning",
       critical: "Critical",
     },
+    // Keys are the labels storage.py saves in the database.
+    issues: {
+      "Tidak terjangkau": "Unreachable",
+      "RAM tersedia < 15%": "Available RAM < 15%",
+      "Disk penuh": "Disk nearly full",
+      "CPU > 85% selama 5 menit": "CPU > 85% for 5 minutes",
+    } as Record<string, string>,
     connecting: "Connecting…",
     refresh: "Refresh",
     offline: "Dashboard is offline. Check Tailscale, then refresh.",
@@ -384,7 +392,7 @@ function App() {
               : t.states.critical}
         </b>
         <span>
-          {n} · {names[k] || k}
+          {n} · {t.issues[k] || names[k] || k}
         </span>
         <small>{when(ts, true)} WIB</small>
       </div>

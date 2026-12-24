@@ -33,7 +33,7 @@ try {
     await p.screenshot({ path: width + ".png", fullPage: true });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
     await p.getByText("Detail", { exact: true }).last().click();
-    await p.getByText("RAM tersedia").waitFor();
+    await p.getByText("RAM tersedia", { exact: true }).waitFor();
     await p.keyboard.press("Escape");
     await p.getByText("24 jam", { exact: true }).click();
     await p.locator("select").selectOption("1");
@@ -49,6 +49,8 @@ try {
     await p.getByRole("button", { name: "Switch to English" }).click();
     await p.getByRole("button", { name: "Light mode" }).click();
     await p.getByText("Incident history").waitFor();
+    await p.getByText("Storage · Disk nearly full").first().waitFor();
+    assert.equal(await p.getByText("Disk penuh").count(), 0);
     await p.reload();
     await p.getByText("4 of 4 servers connected").waitFor();
     assert.equal(await p.evaluate(() => document.documentElement.lang), "en");
