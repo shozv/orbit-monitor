@@ -3,13 +3,20 @@
 [![CI](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/shozv/orbit-monitor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-56e1b2)](LICENSE)
 
-[Quick start](#run-the-local-demo) · [Deployment](#deploy-on-a-private-tailnet) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+**[Open the live demo](https://shozv.github.io/orbit-monitor/)** · [Run it locally](#run-the-local-demo) · [Deployment](#deploy-on-a-private-tailnet) · [How it works](#how-it-works) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 Orbit Monitor is a self-hosted VPS monitoring dashboard. Track CPU, memory, disk space and network traffic, review performance trends and get alerts when services go down.
 
-![Orbit dashboard showing four simulated Linux servers and their CPU history](docs/demo.png)
+<a href="https://shozv.github.io/orbit-monitor/">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/demo-light.png">
+    <img src="docs/demo.png" alt="Orbit dashboard showing four simulated Linux servers, a disk space warning and CPU history">
+  </picture>
+</a>
 
-*The screenshot uses synthetic data. The interface is available in English and Indonesian with light and dark themes. It follows the browser language and system theme until you pick one in the header. Timestamps use WIB (UTC+7).*
+*The live demo and screenshots use simulated data. The demo is a static copy of real API responses, so its charts do not change between visits.*
+
+The interface is available in English and Indonesian with light and dark themes. It follows the browser language and system theme until you pick one in the header. Timestamps use WIB (UTC+7).
 
 ## Run the local demo
 
@@ -32,6 +39,32 @@ Open [the local dashboard](http://127.0.0.1:8791/). The four-server demo generat
 - HTTP round-trip time between hub and peer. An unreachable node or a sample more than 80 seconds out of sync triggers an incident.
 - CPU above 85% for five minutes, available memory below 15%, disk above 85% or 95%, and service failures. The dashboard shows current issues and the 100 most recent transitions.
 - Samples every 30 seconds with 90-day retention. Charts and CSV downloads average longer ranges into time buckets. CSV timestamps are Unix seconds.
+
+## How it works
+
+```mermaid
+flowchart LR
+  R[Approved browser] -- "login over Tailscale" --> H
+  subgraph H[Hub]
+    M[monitor.py] --> S[(SQLite)]
+  end
+  M -- "reads metrics every 30 s" --> A[Peer 1]
+  M -- "reads metrics every 30 s" --> B[Peer 2 to 16]
+  A -. "checks hub heartbeat" .-> M
+  B -. "checks hub heartbeat" .-> M
+  M -- "incident changes" --> T[Telegram, optional]
+```
+
+| Decision | Reason |
+| --- | --- |
+| Python standard library only on servers | Nothing to install with pip and a small surface to audit on each monitored host |
+| SQLite instead of a time-series database | One process writes a few rows every 30 seconds. Long ranges are averaged into about 360 points per server |
+| Hub polls the peers | Peers accept metric requests from the hub address only, and one slow peer does not lose data from the others |
+| Record state changes, not every failed check | An ongoing problem alerts when it starts, changes severity or recovers, not on every sample |
+| Several access checks | Orbit listens on the Tailscale interface, accepts listed devices only and then asks for a generated password |
+| Demo built from the real API | CI runs the backend on simulated data and saves its responses, so the demo needs no server |
+
+Known limits: a Telegram alert is sent once without a retry, and service checks read systemd state without testing the application itself.
 
 ## Deploy on a private tailnet
 
@@ -108,9 +141,11 @@ python -m unittest
 npm run build
 npx playwright install chromium
 node check.mjs
+npm run build:demo
+node check-demo.mjs
 ```
 
-The browser test launches its own demo on loopback. Stop any other demo instance first. For pull requests, use synthetic data and include a test for changes to sampling or incident logic.
+The browser tests launch their own servers on loopback. Stop any other demo instance first. For pull requests, use synthetic data and include a test for changes to sampling or incident logic.
 
 ## License
 

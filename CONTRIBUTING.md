@@ -12,6 +12,8 @@ python -m unittest
 npm run build
 npx playwright install chromium
 node check.mjs
+npm run build:demo
+node check-demo.mjs
 ```
 
 Stop the demo before the browser tests. Use Prettier for the frontend and Ruff for Python. Add regression tests for changes to metrics, alerts and permissions. Include desktop and mobile screenshots using the demo for layout changes.
