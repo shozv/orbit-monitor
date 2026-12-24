@@ -547,7 +547,7 @@ h3 {
   margin-right: 10px;
 }
 .demo {
-  margin: 20px 0 -12px;
+  margin: 20px 0 0;
   padding: 10px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;

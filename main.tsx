@@ -273,9 +273,9 @@ function Plot({ rows, m, h, servers, lang, theme }: any) {
         max:
           m < 3
             ? (v: any) =>
-                Math.min(100, Math.max(10, Math.ceil(v.max / 10) * 10))
+                v.max <= 10 ? 10 : Math.min(100, Math.ceil(v.max / 20) * 20)
             : undefined,
-        splitNumber: 4,
+        splitNumber: 5,
         axisLabel: { color: c.axis, formatter: units },
         splitLine: { lineStyle: { color: c.grid, type: "dashed" } },
       },
